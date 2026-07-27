@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Element Master - Quiz Rush</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Sarabun', 'Segoe UI', sans-serif; }
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+        }
+        #game-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+        .header-title {
+            color: #38bdf8;
+            margin: 0 0 15px 0;
+            font-size: 1.8rem;
+        }
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            border: 1px solid #334155;
+        }
+        .hp-bar { color: #f43f5e; font-size: 1.2rem; }
+        .score-box { color: #4ade80; font-size: 1.1rem; }
+        .combo-box { 
+            color: #c084fc; 
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+        }
+        .combo-active { transform: scale(1.2); color: #facc15; }
+
+        .question-card {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 2px solid #0284c7;
+            border-radius: 16px;
+            padding: 25px 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
+        }
+        .prompt-text { color: #94a3b8; font-size: 1rem; margin-bottom: 8px; }
+        .target-display {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #38bdf8;
+            line-height: 1;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input[type="text"] {
+            flex: 1;
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+            color: #fff;
+            font-size: 1.2rem;
+            text-align: center;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: #38bdf8; }
+        
+        button.btn-submit {
+            background: #0284c7;
+            color: #fff;
+            border: none;
+            padding: 0 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+        button.btn-submit:active { transform: scale(0.96); }
+
+        .feedback {
+            min-height: 28px;
+            font-weight: bold;
+            font-size: 1.05rem;
+            margin-bottom: 10px;
+        }
+        .feedback.correct { color: #4ade80; }
+        .feedback.wrong { color: #f43f5e; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .stat-item {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+        }
+        .stat-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #38bdf8;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .btn-action {
+            width: 100%;
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-card">
+    <h1 class="header-title">🧪 Element Quiz Rush</h1>
+
+    <div class="hud">
+        <div class="hp-bar" id="hp-display">❤️❤️❤️</div>
+        <div class="combo-box" id="combo-display">Combo x0</div>
+        <div class="score-box">คะแนน: <span id="score">0</span></div>
+    </div>
+
+    <div id="play-screen">
+        <div class="question-card">
+            <div class="prompt-text">ธาตุนี้มีชื่อภาษาไทยว่าอะไร?</div>
+            <div class="target-display" id="target-symbol">H</div>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+
+        <form onsubmit="submitAnswer(event)" class="input-group">
+            <input type="text" id="user-input" placeholder="พิมพ์ชื่อภาษาไทย..." autocomplete="off" autofocus>
+            <button type="submit" class="btn-submit">ส่ง</button>
+        </form>
+    </div>
+
+    <div id="over-screen" style="display: none;">
+        <h2 style="color: #f43f5e; font-size: 2rem; margin-bottom: 5px;">GAME OVER!</h2>
+        <p style="color: #94a3b8; margin-top: 0;">สรุปผลสถิติการเล่น</p>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="stat-score">0</div>
+                <div class="stat-label">คะแนนรวม</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-max-combo">0</div>
+                <div class="stat-label">คอมโบสูงสุด</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-accuracy">0%</div>
+                <div class="stat-label">ความแม่นยำ</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-count">0/0</div>
+                <div class="stat-label">ตอบถูก / ทั้งหมด</div>
+            </div>
+        </div>
+
+        <button class="btn-action" onclick="restartGame()">🔄 เล่นอีกครั้ง</button>
+    </div>
+</div>
+
+<script>
+    const database = [
+        { symbol: 'H', name: 'ไฮโดรเจน' },
+        { symbol: 'Li', name: 'ลิเทียม' },
+        { symbol: 'Na', name: 'โซเดียม' },
+        { symbol: 'K', name: 'โพแทสเซียม' },
+        { symbol: 'Be', name: 'เบริลเลียม' },
+        { symbol: 'Mg', name: 'แมกนีเซียม' },
+        { symbol: 'Ca', name: 'แคลเซียม' },
+        { symbol: 'B', name: 'โบรอน' },
+        { symbol: 'Al', name: 'อะลูมิเนียม' },
+        { symbol: 'C', name: 'คาร์บอน' },
+        { symbol: 'Si', name: 'ซิลิคอน' },
+        { symbol: 'N', name: 'ไนโตรเจน' },
+        { symbol: 'P', name: 'ฟอสฟอรัส' },
+        { symbol: 'O', name: 'ออกซิเจน' },
+        { symbol: 'S', name: 'กำมะถัน' },
+        { symbol: 'F', name: 'ฟลูออรีน' },
+        { symbol: 'Cl', name: 'คลอรีน' },
+        { symbol: 'Br', name: 'โบรมีน' },
+        { symbol: 'He', name: 'ฮีเลียม' },
+        { symbol: 'Ne', name: 'นีออน' },
+        { symbol: 'Ar', name: 'อาร์กอน' }
+    ];
+
+    let hp = 3;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let totalQuestions = 0;
+    let correctCount = 0;
+    let currentItem = {};
+
+    function initGame() {
+        hp = 3;
+        score = 0;
+        combo = 0;
+        maxCombo = 0;
+        totalQuestions = 0;
+        correctCount = 0;
+        
+        updateHUD();
+        document.getElementById('play-screen').style.display = 'block';
+        document.getElementById('over-screen').style.display = 'none';
+        nextQuestion();
+    }
+
+    function updateHUD() {
+        document.getElementById('hp-display').innerText = '❤️'.repeat(hp) + '🖤'.repeat(3 - hp);
+        document.getElementById('score').innerText = score;
+        
+        const comboEl = document.getElementById('combo-display');
+        comboEl.innerText = `Combo x${combo}`;
+        if (combo > 1) {
+            comboEl.classList.add('combo-active');
+        } else {
+            comboEl.classList.remove('combo-active');
+        }
+    }
+
+    function nextQuestion() {
+        document.getElementById('user-input').value = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('user-input').focus();
+
+        // สุ่มธาตุ
+        currentItem = database[Math.floor(Math.random() * database.length)];
+        document.getElementById('target-symbol').innerText = currentItem.symbol;
+    }
+
+    function submitAnswer(e) {
+        e.preventDefault();
+        const inputField = document.getElementById('user-input');
+        const userAns = inputField.value.trim();
+        
+        if (!userAns) return;
+
+        totalQuestions++;
+
+        // เช็คคำตอบเฉพาะชื่อภาษาไทย
+        if (userAns === currentItem.name) {
+            correctCount++;
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+
+            let bonus = (combo - 1) * 5;
+            let earned = 10 + bonus;
+            score += earned;
+
+            showFeedback(`✨ ถูกต้อง! (+${earned})`, 'correct');
+            updateHUD();
+            setTimeout(nextQuestion, 800);
+        } else {
+            combo = 0;
+            hp--;
+            showFeedback(`❌ ผิด! คำตอบที่ถูกคือ: ${currentItem.name}`, 'wrong');
+            updateHUD();
+
+            if (hp <= 0) {
+                setTimeout(gameOver, 1200);
+            } else {
+                setTimeout(nextQuestion, 1200);
+            }
+        }
+    }
+
+    function showFeedback(msg, type) {
+        const fb = document.getElementById('feedback');
+        fb.innerText = msg;
+        fb.className = `feedback ${type}`;
+    }
+
+    function gameOver() {
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('over-screen').style.display = 'block';
+
+        // คำนวณสถิติ
+        let accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+        
+        document.getElementById('stat-score').innerText = score;
+        document.getElementById('stat-max-combo').innerText = `x${maxCombo}`;
+        document.getElementById('stat-accuracy').innerText = `${accuracy}%`;
+        document.getElementById('stat-count').innerText = `${correctCount}/${totalQuestions}`;
+    }
+
+    function restartGame() {
+        initGame();
+    }
+
+    // เริ่มเกมทันที
+    initGame();
+</script>
+
+</body>
+</html>
